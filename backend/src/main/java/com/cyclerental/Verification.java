@@ -1,6 +1,10 @@
 package com.cyclerental;
 
 import com.sun.net.httpserver.HttpExchange;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -12,20 +16,26 @@ import java.util.Map;
 /**
  * Email verification with a 6-digit code.
  *
- * DEMO MODE: no email is sent yet. The code is returned in the API response
- * (field "demoCode") so the website can show it on screen, and it is also
- * printed on the server console. To send real email later, change only
- * deliver() below - everything else stays the same.
+ * Real email goes through the Brevo HTTPS API (works on hosts that block SMTP,
+ * like Render's free tier). With no API key, or if sending fails, the code is
+ * returned in the API response (field "demoCode") so the website shows it on
+ * screen, and it is printed on the server console.
  *
  * Switches (environment variables):
  *   EMAIL_VERIFICATION=off   turns the whole feature off (register logs in at once,
  *                            as before). The smoke-test scripts use this.
- *   VERIFY_SHOW_CODE=false   stops returning the code in the response.
+ *   BREVO_API_KEY            Brevo API key. When set, codes are emailed.
+ *   BREVO_SENDER_EMAIL       sender address verified in Brevo (e.g. her Gmail).
+ *   BREVO_SENDER_NAME        sender name, default "Campus Cycle Rental".
+ *   VERIFY_SHOW_CODE         "true"/"false". Default: on without a key, off with one.
  */
 public final class Verification {
 
     static final boolean ENABLED = !"off".equalsIgnoreCase(Db.env("EMAIL_VERIFICATION", "on"));
-    static final boolean SHOW_CODE = !"false".equalsIgnoreCase(Db.env("VERIFY_SHOW_CODE", "true"));
+    static final String BREVO_KEY = Db.env("BREVO_API_KEY", "");
+    static final String BREVO_SENDER_EMAIL = Db.env("BREVO_SENDER_EMAIL", "");
+    static final String BREVO_SENDER_NAME = Db.env("BREVO_SENDER_NAME", "Campus Cycle Rental");
+    static final boolean SHOW_CODE = !"false".equalsIgnoreCase(Db.env("VERIFY_SHOW_CODE", BREVO_KEY.isEmpty() ? "true" : "false"));
     static final int EXPIRY_MINUTES = 15;
     static final int RESEND_WAIT_SECONDS = 30;
     static final int MAX_ATTEMPTS = 5;
@@ -49,9 +59,41 @@ public final class Verification {
         }
     }
 
-    /** Where a real email would be sent. For now it only prints to the server console. */
-    private static void deliver(String email, String code) {
-        System.out.println("[verify] code for " + email + " is " + code + " (demo mode, no email sent)");
+    /** Emails the code via Brevo. Returns true only when the email was accepted. */
+    private static boolean deliver(String email, String code) {
+        if (BREVO_KEY.isEmpty() || BREVO_SENDER_EMAIL.isEmpty()) {
+            System.out.println("[verify] code for " + email + " is " + code + " (demo mode, no email sent)");
+            return false;
+        }
+        try {
+            String json = "{"
+                + "\"sender\":{\"email\":\"" + esc(BREVO_SENDER_EMAIL) + "\",\"name\":\"" + esc(BREVO_SENDER_NAME) + "\"},"
+                + "\"to\":[{\"email\":\"" + esc(email) + "\"}],"
+                + "\"subject\":\"Your Campus Cycle Rental code\","
+                + "\"textContent\":\"Your verification code is " + code + ". It expires in 15 minutes.\""
+                + "}";
+            HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.brevo.com/v3/smtp/email"))
+                .header("accept", "application/json")
+                .header("content-type", "application/json")
+                .header("api-key", BREVO_KEY)
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+            HttpResponse<String> res = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() >= 200 && res.statusCode() < 300) {
+                System.out.println("[verify] emailed code to " + email);
+                return true;
+            }
+            System.out.println("[verify] Brevo returned " + res.statusCode() + " for " + email + ": " + res.body());
+        } catch (Exception e) {
+            System.out.println("[verify] could not send email to " + email + ": " + e.getMessage());
+        }
+        System.out.println("[verify] code for " + email + " is " + code + " (email failed, showing on screen)");
+        return false;
+    }
+
+    /** Minimal JSON string escaping for the sender fields. */
+    private static String esc(String s) {
+        return s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     /** Replaces any older code for the user with a fresh one and returns the response fields. */
@@ -61,13 +103,13 @@ public final class Verification {
         Db.execute("INSERT INTO email_codes (user_id, code_hash, attempts, expires_at, created_at) VALUES (?, ?, 0, ?, ?)",
             userId, sha256(userId + ":" + code),
             format(System.currentTimeMillis() + EXPIRY_MINUTES * 60_000L), Auth.nowString());
-        deliver(email, code);
+        boolean emailed = deliver(email, code);
         Map<String, Object> out = new HashMap<>();
         out.put("verifyRequired", true);
         out.put("email", email);
         out.put("expiresInMinutes", EXPIRY_MINUTES);
         out.put("resendWaitSeconds", RESEND_WAIT_SECONDS);
-        if (SHOW_CODE) out.put("demoCode", code);
+        if (SHOW_CODE || !emailed) out.put("demoCode", code);
         return out;
     }
 
