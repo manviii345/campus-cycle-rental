@@ -3,7 +3,7 @@ import { request, formatDate } from '../api.js'
 import { toast, ask } from '../ui.js'
 
 // Site-level feedback from real users. Nothing is pre-filled: the list stays empty
-// until someone who completed a rental writes an entry and agrees to show it.
+// Any logged-in user can post one entry after ticking the display-consent box.
 export default function Testimonials() {
   const [data, setData] = useState(null)
   const [form, setForm] = useState({ rating: 5, comment: '', consent: false })
@@ -49,7 +49,7 @@ export default function Testimonials() {
   return (
     <div className="page-narrow" style={{ maxWidth: 720 }}>
       <h2>What students say</h2>
-      <p className="muted">Feedback about Campus Cycle Rental from people who have completed a rental.</p>
+      <p className="muted">Feedback about Campus Cycle Rental from students on campus.</p>
       {notice && <div className="notice">{notice}</div>}
       {error && <div className="error">{error}</div>}
 
@@ -80,10 +80,6 @@ export default function Testimonials() {
             {editing && <button type="button" onClick={() => { setEditing(false); load(data) }}>Cancel</button>}
           </div>
         </form>
-      )}
-
-      {!data.canPost && !data.mine && (
-        <p className="muted">You can add your own feedback here once you have completed a rental.</p>
       )}
 
       {data.items.length === 0 && (
