@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { request, formatDate } from '../api.js'
+import { toast, ask } from '../ui.js'
 
 // Site-level feedback from real users. Nothing is pre-filled: the list stays empty
 // until someone who completed a rental writes an entry and agrees to show it.
@@ -7,7 +8,8 @@ export default function Testimonials() {
   const [data, setData] = useState(null)
   const [form, setForm] = useState({ rating: 5, comment: '', consent: false })
   const [editing, setEditing] = useState(false)
-  const [notice, setNotice] = useState('')
+  const notice = ''
+  const setNotice = (m) => { if (m) toast(m) }
   const [error, setError] = useState('')
 
   function load(next) {
@@ -30,7 +32,7 @@ export default function Testimonials() {
   }
 
   async function remove() {
-    if (!window.confirm('Remove your feedback from the page?')) return
+    if (!(await ask({ title: 'Remove your feedback?', body: 'It will disappear from the page.', confirmLabel: 'Remove', danger: true }))) return
     setError(''); setNotice('')
     try {
       const next = await request('DELETE', '/api/testimonials')
