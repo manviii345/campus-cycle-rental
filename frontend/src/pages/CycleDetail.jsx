@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { request, getUser, formatMoney } from '../api.js'
 import Photo from '../Photo.jsx'
 import { toast } from '../ui.js'
@@ -9,6 +9,7 @@ import { toast } from '../ui.js'
 // times (15-minute steps) inside that day's window; priced per hour.
 export default function CycleDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [cycle, setCycle] = useState(null)
   const [ownerProfile, setOwnerProfile] = useState(null)
   const [date, setDate] = useState('')
@@ -69,6 +70,11 @@ export default function CycleDetail() {
   return (
     <div className="page">
       <p><Link to="/">← Back to browse</Link></p>
+      {isOwn && (
+        <div className="button-row" style={{ marginBottom: 12 }}>
+          <button type="button" className="primary" onClick={() => navigate('/my-cycles', { state: { editId: cycle.id } })}>Edit this listing</button>
+        </div>
+      )}
       <div className="card">
         <h2>{cycle.title} <span className={`badge ${cycle.status}`}>{cycle.status}</span></h2>
         <div className="photo-strip photo-hero">
