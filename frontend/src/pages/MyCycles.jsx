@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { request, uploadPhoto, formatMoney } from '../api.js'
 import Photo from '../Photo.jsx'
+import { toast, ask } from '../ui.js'
 
 const EMPTY = {
   title: '', brand: '', model: '', cycleType: 'City', condition: 'Good',
@@ -18,7 +19,8 @@ export default function MyCycles() {
   const [editingId, setEditingId] = useState(null)
   const [dayForms, setDayForms] = useState({}) // cycleId -> {day, pickupFrom, returnBy}
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const notice = ''
+  const setNotice = (m) => { if (m) toast(m) }
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
@@ -61,7 +63,7 @@ export default function MyCycles() {
   }
 
   async function remove(c) {
-    if (!window.confirm(`Remove "${c.title}"? Past bookings are kept for history.`)) return
+    if (!(await ask({ title: `Remove "${c.title}"?`, body: 'Past bookings are kept for history.', confirmLabel: 'Remove', danger: true }))) return
     setError('')
     try { await request('DELETE', `/api/cycles/${c.id}`); load() } catch (err) { setError(err.message) }
   }
