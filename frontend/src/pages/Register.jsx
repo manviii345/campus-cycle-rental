@@ -31,6 +31,10 @@ export default function Register() {
     setBusy(true)
     try {
       const data = await request('POST', '/api/auth/register', form)
+      if (data.verifyRequired) {
+        navigate('/verify', { state: { email: data.email, demoCode: data.demoCode, expiresInMinutes: data.expiresInMinutes, resendWaitSeconds: data.resendWaitSeconds } })
+        return
+      }
       setSession(data.token, data.user)
       navigate('/')
       window.location.reload()
