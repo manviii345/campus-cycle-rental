@@ -41,7 +41,7 @@ public final class Main {
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
         System.out.println("Cycle Rental server running at http://localhost:" + port);
-        System.out.println("Database: " + (Db.SQLITE ? "SQLite" : "MySQL"));
+        System.out.println("Database: " + (Db.SQLITE ? "SQLite" : Db.POSTGRES ? "PostgreSQL" : "MySQL"));
     }
 
     /**
