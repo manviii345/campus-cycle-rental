@@ -98,7 +98,7 @@ public final class MiscHandlers {
         Map<String, Object> out = new HashMap<>();
         out.put("items", items);
         out.put("mine", mine);
-        out.put("canPost", hasCompletedBooking(me));
+        out.put("canPost", true); // any logged-in user can share feedback
         Api.sendJson(ex, 200, out);
     }
 
@@ -106,9 +106,6 @@ public final class MiscHandlers {
     public static void saveTestimonial(HttpExchange ex) throws Exception {
         Map<String, Object> user = Auth.requireUser(ex.getRequestHeaders().getFirst("Authorization"));
         long me = Auth.userId(user);
-        if (!hasCompletedBooking(me)) {
-            throw new ApiException(403, "You can share feedback after you complete a rental");
-        }
         Map<String, Object> body = Api.bodyJson(ex);
         if (!Boolean.TRUE.equals(body.get("consent"))) {
             throw new ApiException(400, "Please tick the box to allow your name and comment to be shown");
@@ -134,13 +131,6 @@ public final class MiscHandlers {
         Map<String, Object> user = Auth.requireUser(ex.getRequestHeaders().getFirst("Authorization"));
         Db.execute("DELETE FROM testimonials WHERE user_id = ?", Auth.userId(user));
         listTestimonials(ex);
-    }
-
-    private static boolean hasCompletedBooking(long userId) {
-        return Db.queryOne(
-            "SELECT b.id FROM bookings b JOIN cycles c ON c.id = b.cycle_id" +
-            " WHERE b.status = 'COMPLETED' AND (b.renter_id = ? OR c.owner_id = ?) LIMIT 1",
-            userId, userId) != null;
     }
 
     /** GET /health - simple liveness check. */
