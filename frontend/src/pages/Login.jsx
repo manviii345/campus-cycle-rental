@@ -23,6 +23,10 @@ export default function Login() {
       navigate('/')
       window.location.reload()
     } catch (err) {
+      if (err.data && err.data.verifyRequired) {
+        navigate('/verify', { state: { email: err.data.email || email, demoCode: err.data.demoCode, expiresInMinutes: err.data.expiresInMinutes, resendWaitSeconds: err.data.resendWaitSeconds } })
+        return
+      }
       setError(err.message)
     } finally {
       setBusy(false)
