@@ -91,9 +91,9 @@ export default function Browse() {
 
       <div className="grid">
         {!loading && sorted.map((c) => (
-          <div className="card cycle-card" key={c.id}>
+          <Link className="card cycle-card card-link" key={c.id} to={`/cycles/${c.id}`}>
             <div className="photo-wrap"><Photo url={c.photos.length > 0 ? c.photos[0].url : null} alt={c.title} /><span className="price-chip">{formatMoney(c.pricePerHour)}/hr</span></div>
-            <h3><Link to={`/cycles/${c.id}`}>{c.title}</Link></h3>
+            <h3 className="card-title">{c.title}</h3>
             <div className="muted">{c.brand} {c.model} {c.cycleType ? `- ${c.cycleType}` : ''}</div>
             <div className="muted">
               {c.location}
@@ -107,7 +107,7 @@ export default function Browse() {
                 <span className="muted"> &nbsp;|&nbsp; owner <span className="stars">★</span> {Number(c.ownerRating).toFixed(1)}</span>
               )}
             </p>
-          </div>
+          </Link>
         ))}
       </div>
     </div>
