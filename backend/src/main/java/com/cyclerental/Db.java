@@ -83,6 +83,15 @@ public final class Db {
                 "email VARCHAR(190) NOT NULL UNIQUE, " +
                 "phone VARCHAR(30), " +
                 "password_hash VARCHAR(255) NOT NULL, " +
+                "email_verified INT NOT NULL DEFAULT 1, " + // new sign-ups are inserted as 0 until the code is entered
+                "created_at " + now + " NOT NULL)",
+
+            // One active 6-digit email verification code per user (stored as a hash).
+            "CREATE TABLE IF NOT EXISTS email_codes (" +
+                "user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, " +
+                "code_hash VARCHAR(64) NOT NULL, " +
+                "attempts INT NOT NULL DEFAULT 0, " +
+                "expires_at " + now + " NOT NULL, " +
                 "created_at " + now + " NOT NULL)",
 
             "CREATE TABLE IF NOT EXISTS sessions (" +
@@ -197,7 +206,9 @@ public final class Db {
             for (String alter : new String[] {
                     "ALTER TABLE bookings ADD COLUMN start_time VARCHAR(5)",
                     "ALTER TABLE bookings ADD COLUMN end_time VARCHAR(5)",
-                    "ALTER TABLE cycles ADD COLUMN price_per_hour DECIMAL(10,2)"}) {
+                    "ALTER TABLE cycles ADD COLUMN price_per_hour DECIMAL(10,2)",
+                    // Existing accounts become verified (DEFAULT 1); only new sign-ups start at 0.
+                    "ALTER TABLE users ADD COLUMN email_verified INT NOT NULL DEFAULT 1"}) {
                 try {
                     st.execute(alter);
                 } catch (SQLException ignored) {
