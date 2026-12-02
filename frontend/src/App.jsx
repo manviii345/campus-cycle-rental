@@ -10,6 +10,10 @@ import Bookings from './pages/Bookings.jsx'
 import Notifications from './pages/Notifications.jsx'
 import Profile from './pages/Profile.jsx'
 import Testimonials from './pages/Testimonials.jsx'
+import VerifyEmail from './pages/VerifyEmail.jsx'
+import Icon from './Icon.jsx'
+import UiHost from './UiHost.jsx'
+import NotFound from './pages/NotFound.jsx'
 
 // Sends the user to /login when they open a page that needs an account.
 function Protected({ children }) {
@@ -43,16 +47,17 @@ export default function App() {
 
   return (
     <>
+      <UiHost />
       <nav className="nav">
-        <Link className="brand" to="/">Campus Cycle Rental</Link>
+        <Link className="brand" to="/"><span className="mark"><Icon name="bike" /></span>Campus Cycle Rental</Link>
         {user ? (
           <>
             <div className="nav-links">
-              <NavLink to="/" end><span className="ico">&#9635;</span>Browse</NavLink>
-              <NavLink to="/my-cycles"><span className="ico">&#9881;</span>My Cycles</NavLink>
-              <NavLink to="/bookings"><span className="ico">&#9776;</span>Bookings</NavLink>
-              <NavLink to="/testimonials"><span className="ico">&#9733;</span>Testimonials</NavLink>
-              <NavLink to="/notifications"><span className="ico">&#9679;</span>Notifications{unread > 0 ? ` (${unread})` : ''}</NavLink>
+              <NavLink to="/" end><span className="ico"><Icon name="search" /></span>Browse</NavLink>
+              <NavLink to="/my-cycles"><span className="ico"><Icon name="bike" /></span>My Cycles</NavLink>
+              <NavLink to="/bookings"><span className="ico"><Icon name="list" /></span>Bookings</NavLink>
+              <NavLink to="/testimonials"><span className="ico"><Icon name="star" /></span>Testimonials</NavLink>
+              <NavLink to="/notifications"><span className="ico"><Icon name="bell" />{unread > 0 && <i className="dot" />}</span>Notifications</NavLink>
             </div>
             <span className="spacer" />
             <Link to="/profile">{user.name}</Link>
@@ -70,6 +75,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Protected><Browse /></Protected>} />
         <Route path="/login" element={<Login />} />
+        <Route path="/verify" element={<VerifyEmail />} />
         <Route path="/register" element={<Register />} />
         <Route path="/cycles/:id" element={<Protected><CycleDetail /></Protected>} />
         <Route path="/my-cycles" element={<Protected><MyCycles /></Protected>} />
@@ -77,6 +83,7 @@ export default function App() {
         <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
         <Route path="/testimonials" element={<Protected><Testimonials /></Protected>} />
         <Route path="/profile" element={<Protected><Profile /></Protected>} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   )
