@@ -11,6 +11,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
 /**
  * Database access layer.
  *
@@ -62,7 +65,32 @@ public final class Db {
         return (v == null || v.isEmpty()) ? fallback : v;
     }
 
+    /**
+     * Connection pool for hosted databases. Opening a fresh JDBC connection to
+     * a hosted Postgres (Neon) costs ~2 seconds in TLS and handshake, so doing
+     * it per query made every click take seconds. The pool keeps a few warm
+     * connections and hands them out instead. minimumIdle 0 lets Neon scale to
+     * zero when the site is idle (protects the free plan's compute hours).
+     * SQLite keeps the simple per-query connections (local file, no handshake).
+     */
+    private static final HikariDataSource POOL = SQLITE ? null : createPool();
+
+    private static HikariDataSource createPool() {
+        HikariConfig cfg = new HikariConfig();
+        cfg.setJdbcUrl(URL);
+        cfg.setUsername(USER);
+        cfg.setPassword(PASSWORD);
+        cfg.setMaximumPoolSize(4);
+        cfg.setMinimumIdle(0);
+        cfg.setIdleTimeout(60_000);
+        cfg.setConnectionTimeout(30_000);
+        return new HikariDataSource(cfg);
+    }
+
     public static Connection getConnection() throws SQLException {
+        if (POOL != null) {
+            return POOL.getConnection();
+        }
         Connection c = DriverManager.getConnection(URL, USER, PASSWORD);
         if (SQLITE) {
             // Make SQLite enforce foreign keys (MySQL always does).
