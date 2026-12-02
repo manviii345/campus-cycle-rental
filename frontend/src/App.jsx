@@ -85,6 +85,14 @@ export default function App() {
         <Route path="/profile" element={<Protected><Profile /></Protected>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+
+      <footer className="site-footer">
+        <span>Campus Cycle Rental</span>
+        <span className="dot-sep">&middot;</span>
+        <span>Peer-to-peer cycle rentals at Thapar University</span>
+        <span className="dot-sep">&middot;</span>
+        <Link to="/testimonials">Testimonials</Link>
+      </footer>
     </>
   )
 }

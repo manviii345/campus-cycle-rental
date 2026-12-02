@@ -11,12 +11,15 @@ const STATUS_LABEL = { PENDING: 'Requested', ACCEPTED: 'Accepted', ACTIVE: 'On r
 export default function Bookings() {
   const [tab, setTab] = useState('renter')
   const [bookings, setBookings] = useState([])
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const me = getUser()
 
   async function load(role = tab) {
     setError('')
+    setLoading(true)
     try { setBookings(await request('GET', `/api/bookings/mine?role=${role}`)) } catch (err) { setError(err.message) }
+    setLoading(false)
   }
   useEffect(() => { load(tab) }, [tab]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -117,7 +120,8 @@ export default function Bookings() {
       </div>
       {notice && <div className="notice">{notice}</div>}
       {error && <div className="error">{error}</div>}
-      {bookings.length === 0 && <div className="empty"><div className="empty-art">&#128203;</div><h3>Nothing here yet</h3><p className="muted">{tab === 'renter' ? 'Cycles you request will show up here.' : 'Requests for your cycles will show up here.'}</p></div>}
+      {loading && <div className="card skeleton"><div className="sk-line" /><div className="sk-line" /><div className="sk-line short" /></div>}
+      {!loading && bookings.length === 0 && <div className="empty"><div className="empty-art">&#128203;</div><h3>Nothing here yet</h3><p className="muted">{tab === 'renter' ? 'Cycles you request will show up here.' : 'Requests for your cycles will show up here.'}</p></div>}
 
       {bookings.map((b) => {
         const iAmOwner = b.ownerId === me.id
