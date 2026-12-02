@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { request, setSession, getUser, getToken } from '../api.js'
+import { toast } from '../ui.js'
 
 // FR-03 profile management + the user's public rating summary (FR-23).
 export default function Profile() {
   const [me, setMe] = useState(getUser())
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState({ name: getUser()?.name || '', phone: getUser()?.phone || '' })
-  const [notice, setNotice] = useState('')
+  const notice = ''
+  const setNotice = (m) => { if (m) toast(m) }
   const [error, setError] = useState('')
 
   useEffect(() => {

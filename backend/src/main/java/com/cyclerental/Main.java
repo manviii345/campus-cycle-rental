@@ -139,6 +139,8 @@ public final class Main {
                 if (method.equals("POST") && action.equals("register")) { AuthHandlers.register(ex); return; }
                 if (method.equals("POST") && action.equals("login")) { AuthHandlers.login(ex); return; }
                 if (method.equals("POST") && action.equals("logout")) { AuthHandlers.logout(ex); return; }
+                if (method.equals("POST") && action.equals("verify")) { Verification.verify(ex); return; }
+                if (method.equals("POST") && action.equals("resend")) { Verification.resend(ex); return; }
                 break;
             }
             case "me":

@@ -40,7 +40,10 @@ export async function request(method, path, body) {
     // non-JSON response (e.g. frontend not built yet)
   }
   if (!res.ok) {
-    throw new Error((data && data.error) || `Request failed (${res.status})`)
+    const err = new Error((data && data.error) || `Request failed (${res.status})`)
+    err.status = res.status
+    err.data = data || {}
+    throw err
   }
   return data
 }

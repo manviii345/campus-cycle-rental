@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { request, getUser, formatMoney } from '../api.js'
+import { toast, ask } from '../ui.js'
+
+const STATUS_LABEL = { PENDING: 'Requested', ACCEPTED: 'Accepted', ACTIVE: 'On rent', COMPLETED: 'Returned', REJECTED: 'Rejected', CANCELLED: 'Cancelled' }
 
 // FR-14 booking history in two tabs: "My rentals" (as renter) and
 // "Requests for my cycles" (as owner). All booking actions live here:
@@ -17,10 +20,18 @@ export default function Bookings() {
   }
   useEffect(() => { load(tab) }, [tab]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const CONFIRM = {
+    reject: { title: 'Reject this request?', body: 'The renter will be told it was declined.', confirmLabel: 'Reject', danger: true },
+    cancel: { title: 'Cancel this booking?', body: 'The other person will be notified.', confirmLabel: 'Cancel booking', danger: true },
+    return: { title: 'Confirm the return?', body: 'This cannot be undone.', confirmLabel: 'Yes, confirm' },
+  }
+
   async function act(id, action, body) {
     setError('')
+    if (CONFIRM[action] && !(await ask(CONFIRM[action]))) return
     try {
       await request('POST', `/api/bookings/${id}/${action}`, body || {})
+      toast(action === 'accept' ? 'Request accepted' : action === 'reject' ? 'Request rejected' : action === 'cancel' ? 'Booking cancelled' : action === 'pickup' ? 'Pickup confirmed' : 'Return confirmed')
       load()
     } catch (err) { setError(err.message) }
   }
@@ -28,7 +39,8 @@ export default function Bookings() {
   // Small inline forms replace the old browser popups (payment, review, issue report).
   const [panel, setPanel] = useState(null) // { id, kind: 'pay' | 'review' | 'report' }
   const [fields, setFields] = useState({})
-  const [notice, setNotice] = useState('')
+  const notice = ''
+  const setNotice = (m) => { if (m) toast(m) }
 
   function openPanel(id, kind) {
     setError(''); setNotice('')
@@ -105,13 +117,13 @@ export default function Bookings() {
       </div>
       {notice && <div className="notice">{notice}</div>}
       {error && <div className="error">{error}</div>}
-      {bookings.length === 0 && <p className="muted">Nothing here yet.</p>}
+      {bookings.length === 0 && <div className="empty"><div className="empty-art">&#128203;</div><h3>Nothing here yet</h3><p className="muted">{tab === 'renter' ? 'Cycles you request will show up here.' : 'Requests for your cycles will show up here.'}</p></div>}
 
       {bookings.map((b) => {
         const iAmOwner = b.ownerId === me.id
         return (
           <div className="card" key={b.id}>
-            <h3>{b.cycleTitle} <span className={`badge ${b.status}`}>{b.status}</span></h3>
+            <h3>{b.cycleTitle} <span className={`badge ${b.status}`}>{STATUS_LABEL[b.status] || b.status}</span>{b.lateDays > 0 && b.status === 'ACTIVE' && <span className="badge OVERDUE">Overdue</span>}</h3>
             <p className="muted">
               {b.startDate === b.endDate
                 ? `${b.startDate}${b.startTime ? `, ${b.startTime} to ${b.endTime || ''}` : ''}`

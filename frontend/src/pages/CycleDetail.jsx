@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { request, getUser, formatMoney } from '../api.js'
 import Photo from '../Photo.jsx'
+import { toast } from '../ui.js'
 
 // FR-08 listing details + FR-10 rental request with live price preview (FR-16, BR-09).
 // Rentals are single-day: pick one of the owner's days, then pickup and return
@@ -52,6 +53,7 @@ export default function CycleDetail() {
     setError(''); setMessage('')
     try {
       await request('POST', '/api/bookings', { cycleId: Number(id), date, startTime, endTime })
+      toast('Booking request sent. Track it under Bookings.')
       setMessage('Booking request sent! The owner will accept or reject it. Track it under Bookings.')
     } catch (err) {
       setError(err.message)
@@ -141,11 +143,12 @@ export default function CycleDetail() {
               <p className="muted">This cycle is not available on {date} - pick one of the owner's days above.</p>
             )}
             {dayWindow && hours > 0 && (
-              <p>
-                {hours} hour{hours === 1 ? '' : 's'} x {formatMoney(cycle.pricePerHour)} = <strong>{formatMoney(total)}</strong>
-                <span className="muted"> &nbsp;on {date}, pickup {startTime}, return by {endTime}</span>
-                <span className="muted"> (payment is recorded after the owner accepts)</span>
-              </p>
+              <div className="cost">
+                <div className="cost-row"><span>{formatMoney(cycle.pricePerHour)} x {hours} hour{hours === 1 ? '' : 's'}</span><span>{formatMoney(total)}</span></div>
+                <div className="cost-row muted"><span>{date}, {startTime} to {endTime}</span><span>billed per 15 min</span></div>
+                <div className="cost-total"><span>Total</span><strong>{formatMoney(total)}</strong></div>
+                <p className="muted">Payment is recorded after the owner accepts.</p>
+              </div>
             )}
             <div className="button-row">
               <button type="submit" disabled={!dayWindow || hours === 0}>Send booking request</button>

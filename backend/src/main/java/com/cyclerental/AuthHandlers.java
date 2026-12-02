@@ -12,8 +12,8 @@ public final class AuthHandlers {
     /**
      * Campus rule: only Thapar University email IDs may be used on this site.
      * Every Thapar student email ends with "@thapar.edu" (e.g. mgajrani_be24@thapar.edu).
-     * This is an email-address check, not mailbox verification - the site does
-     * not send verification email; it simply refuses non-Thapar addresses.
+     * This is an email-address check. Ownership of the mailbox is proved with a
+     * 6-digit code (see Verification.java; demo mode shows the code on screen).
      */
     static final String THAPAR_DOMAIN = "@thapar.edu";
 
@@ -48,14 +48,28 @@ public final class AuthHandlers {
         if (password.length() < 6) throw new ApiException(400, "Password must be at least 6 characters");
         requireValidPhone(phone);
 
-        if (Db.queryOne("SELECT id FROM users WHERE email = ?", email) != null) {
-            throw new ApiException(409, "An account with this email already exists");
+        Map<String, Object> existing = Db.queryOne("SELECT id, email_verified FROM users WHERE email = ?", email);
+        if (existing != null) {
+            boolean unverified = Verification.ENABLED && ((Number) existing.get("email_verified")).intValue() == 0;
+            if (!unverified) throw new ApiException(409, "An account with this email already exists");
+            // An earlier sign-up was never verified: let the person start again with the new details.
+            long oldId = Auth.userId(existing);
+            Db.execute("UPDATE users SET name = ?, phone = ?, password_hash = ? WHERE id = ?",
+                name, phone, Auth.hashPassword(password), oldId);
+            Api.sendJson(ex, 201, Verification.issue(oldId, email));
+            return;
         }
 
+        int verified = Verification.ENABLED ? 0 : 1;
         long id = Db.execute(
-            "INSERT INTO users (name, email, phone, password_hash, created_at) VALUES (?, ?, ?, ?, " + Auth.now() + ")",
-            name, email, phone, Auth.hashPassword(password));
+            "INSERT INTO users (name, email, phone, password_hash, email_verified, created_at) VALUES (?, ?, ?, ?, ?, " + Auth.now() + ")",
+            name, email, phone, Auth.hashPassword(password), verified);
 
+        if (Verification.ENABLED) {
+            // No session yet: the account works only after the emailed code is entered.
+            Api.sendJson(ex, 201, Verification.issue(id, email));
+            return;
+        }
         String token = Auth.createSession(id);
         Map<String, Object> response = new HashMap<>();
         response.put("token", token);
@@ -77,6 +91,14 @@ public final class AuthHandlers {
         Map<String, Object> user = Db.queryOne("SELECT * FROM users WHERE email = ?", email);
         if (user == null || !Auth.verifyPassword(password, (String) user.get("password_hash"))) {
             throw new ApiException(401, "Wrong email or password");
+        }
+
+        if (Verification.ENABLED && ((Number) user.get("email_verified")).intValue() == 0) {
+            // Right password, but the email was never verified: send a fresh code and ask for it.
+            Map<String, Object> pending = Verification.issue(Auth.userId(user), email);
+            pending.put("error", "Please verify your email first. We have made a new code for you.");
+            Api.sendJson(ex, 403, pending);
+            return;
         }
 
         String token = Auth.createSession(Auth.userId(user));
@@ -123,6 +145,7 @@ public final class AuthHandlers {
         out.put("name", user.get("name"));
         out.put("email", user.get("email"));
         out.put("phone", user.get("phone"));
+        out.put("emailVerified", user.get("email_verified"));
         out.put("createdAt", user.get("created_at"));
         return out;
     }
