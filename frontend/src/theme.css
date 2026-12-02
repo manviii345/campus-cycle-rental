@@ -129,3 +129,12 @@ label.secondary { border: 0 !important; background: var(--lav); color: var(--pd)
 label.secondary:hover { background: var(--lav2); }
 .demo-code { background: #F3EDFB; border: 1px solid #D9C9F0; border-radius: 10px; padding: 8px 12px; display: inline-block; }
 .demo-code strong { font-size: 20px; letter-spacing: 3px; color: var(--pd); }
+
+/* Whole browse card is one link to the cycle page */
+.card-link { display: block; text-decoration: none; color: inherit; cursor: pointer; }
+.card-link .card-title { color: var(--pd); }
+.grid .card-link:hover { transform: translateY(-3px); transition: transform .15s ease; }
+
+/* Big dashed tile in the photo strip so adding a photo is obvious */
+.add-photo-tile { display: inline-flex; align-items: center; justify-content: center; min-width: 120px; min-height: 90px; padding: 12px; border: 2px dashed var(--pd); border-radius: 16px; color: var(--pd); font-weight: 600; cursor: pointer; text-align: center; }
+.add-photo-tile:hover { background: #F3EDFB; }
