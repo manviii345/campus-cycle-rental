@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { request, uploadPhoto, formatMoney } from '../api.js'
 import Photo from '../Photo.jsx'
 import { toast, ask } from '../ui.js'
@@ -24,10 +25,20 @@ export default function MyCycles() {
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
+  const location = useLocation()
+
   async function load() {
     try { setCycles(await request('GET', '/api/cycles/mine')) } catch (err) { setError(err.message) }
   }
   useEffect(() => { load() }, [])
+
+  // Opened from "Edit this listing" on a cycle page: jump straight into edit mode.
+  useEffect(() => {
+    const editId = location.state && location.state.editId
+    if (!editId || cycles.length === 0 || editingId) return
+    const c = cycles.find((x) => x.id === editId)
+    if (c) startEdit(c)
+  }, [cycles, location.state])
 
   function startEdit(c) {
     setEditingId(c.id)
@@ -117,11 +128,12 @@ export default function MyCycles() {
       {notice && <div className="notice">{notice}</div>}
       {error && <div className="error">{error}</div>}
 
-      <div className="card">
+      <div className="card" id="listing-form">
+        {editingId && <p className="notice">Editing this listing. Change the fields below and press <strong>Save changes</strong>.</p>}
         <h3>{editingId ? 'Edit listing' : 'List a cycle for rent'}</h3>
         <form onSubmit={submit}>
           <div className="filters">
-            <div><label>Title *</label><input value={form.title} onChange={set('title')} required placeholder="Hero Sprint 26T" /></div>
+            <div><label>Title *</label><input autoFocus={!!editingId} value={form.title} onChange={set('title')} required placeholder="Hero Sprint 26T" /></div>
             <div><label>Brand</label><input value={form.brand} onChange={set('brand')} /></div>
             <div><label>Model</label><input value={form.model} onChange={set('model')} /></div>
             <div><label>Type</label>
@@ -166,6 +178,10 @@ export default function MyCycles() {
                 <a href="#" onClick={(e) => { e.preventDefault(); deletePhoto(c, p.id) }}>remove</a>
               </span>
             ))}
+            <label className="add-photo-tile">
+              + Add a photo
+              <input type="file" accept="image/jpeg,image/png" style={{ display: 'none' }} onChange={(e) => addPhoto(c, e.target.files[0])} />
+            </label>
           </div>
 
           <h4>Rentable days</h4>
@@ -191,10 +207,6 @@ export default function MyCycles() {
           </div>
 
           <div className="button-row">
-            <label className="secondary" style={{ padding: '9px 16px', border: '1px solid var(--green)', borderRadius: 6, color: 'var(--green)', cursor: 'pointer', margin: 0 }}>
-              Add photo
-              <input type="file" accept="image/jpeg,image/png" style={{ display: 'none' }} onChange={(e) => addPhoto(c, e.target.files[0])} />
-            </label>
             <button className="secondary" onClick={() => startEdit(c)}>Edit</button>
             {c.status === 'AVAILABLE'
               ? <button className="secondary" onClick={() => setStatus(c, 'PAUSED')}>Pause</button>
