@@ -82,6 +82,10 @@ export default function Testimonials() {
         </form>
       )}
 
+      {!data.canPost && (
+        <p className="muted"><a href="/login">Log in</a> to share your own feedback here.</p>
+      )}
+
       {data.items.length === 0 && (
         <p className="muted">{data.canPost ? 'No feedback yet. Be the first to share yours above.' : 'No feedback yet.'}</p>
       )}
