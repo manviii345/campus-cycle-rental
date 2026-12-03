@@ -97,6 +97,16 @@ public final class Auth {
         return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date());
     }
 
+    /** Like requireUser but returns null instead of throwing when there is no valid session. */
+    public static Map<String, Object> optionalUser(String authorizationHeader) {
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            return null;
+        }
+        String token = authorizationHeader.substring("Bearer ".length()).trim();
+        return Db.queryOne(
+            "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?", token);
+    }
+
     public static long userId(Map<String, Object> user) {
         return ((Number) user.get("id")).longValue();
     }
