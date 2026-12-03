@@ -187,7 +187,7 @@ export default function Bookings() {
               {!iAmOwner && (b.status === 'PENDING' || b.status === 'ACCEPTED') && (
                 <button className="secondary" onClick={() => act(b.id, 'cancel')}>Cancel</button>
               )}
-              {!iAmOwner && b.status === 'ACCEPTED' && !b.payment && (
+              {!iAmOwner && (b.status === 'ACCEPTED' || b.status === 'ACTIVE' || b.status === 'COMPLETED') && !b.payment && (
                 <button onClick={() => openPanel(b.id, 'pay')}>Record payment</button>
               )}
               {b.status === 'ACCEPTED' && !(iAmOwner ? b.pickupOwnerConfirmedAt : b.pickupRenterConfirmedAt) && (
