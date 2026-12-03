@@ -38,9 +38,11 @@ export default function App() {
     return () => clearInterval(timer)
   }, [user])
 
-  async function logout() {
-    try { await request('POST', '/api/auth/logout') } catch { /* session may already be gone */ }
+  function logout() {
+    // Clear the local session first so one click always logs out, even if the
+    // server call is slow or fails; the server-side session is ended after.
     clearSession()
+    request('POST', '/api/auth/logout').catch(() => {})
     navigate('/login')
     window.location.reload()
   }
@@ -81,7 +83,7 @@ export default function App() {
         <Route path="/my-cycles" element={<Protected><MyCycles /></Protected>} />
         <Route path="/bookings" element={<Protected><Bookings /></Protected>} />
         <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
-        <Route path="/testimonials" element={<Protected><Testimonials /></Protected>} />
+        <Route path="/testimonials" element={<Testimonials />} />
         <Route path="/profile" element={<Protected><Profile /></Protected>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
