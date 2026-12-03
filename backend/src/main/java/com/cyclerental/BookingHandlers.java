@@ -241,7 +241,13 @@ public final class BookingHandlers {
         if (((Number) booking.get("renter_id")).longValue() != Auth.userId(user)) {
             throw new ApiException(403, "Only the renter records payment for this booking");
         }
-        requireStatus(booking, "ACCEPTED");
+        // ACCEPTED before pickup, ACTIVE during the rental, COMPLETED after return: the renter
+        // must be able to record the payment at any of these points (previously only ACCEPTED,
+        // which meant a rental could complete with no payment once pickup was confirmed).
+        String payStatus = (String) booking.get("status");
+        if (!payStatus.equals("ACCEPTED") && !payStatus.equals("ACTIVE") && !payStatus.equals("COMPLETED")) {
+            throw new ApiException(409, "Booking is " + payStatus + ", expected ACCEPTED, ACTIVE or COMPLETED");
+        }
         if (Db.queryOne("SELECT id FROM payments WHERE booking_id = ?", id) != null) {
             throw new ApiException(409, "Payment is already recorded for this booking");
         }
