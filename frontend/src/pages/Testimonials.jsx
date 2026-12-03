@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { request, formatDate } from '../api.js'
+import { request } from '../api.js'
 import { toast, ask } from '../ui.js'
 
 // Site-level feedback from real users. Nothing is pre-filled: the list stays empty
@@ -93,7 +93,7 @@ export default function Testimonials() {
         <div className="card" key={i}>
           <span className="stars">{'★'.repeat(t.rating)}</span>
           <p>{t.comment}</p>
-          <p className="muted">{t.name}, {formatDate(t.createdAt)}</p>
+          <p className="muted">{t.name}</p>
         </div>
       ))}
     </div>
