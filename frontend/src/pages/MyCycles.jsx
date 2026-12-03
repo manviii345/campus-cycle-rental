@@ -21,6 +21,7 @@ export default function MyCycles() {
   const [editingId, setEditingId] = useState(null)
   const [dayForms, setDayForms] = useState({}) // cycleId -> {day, pickupFrom, returnBy}
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const notice = ''
   const setNotice = (m) => { if (m) toast(m) }
 
@@ -56,6 +57,8 @@ export default function MyCycles() {
 
   async function submit(e) {
     e.preventDefault()
+    if (submitting) return // one listing per click: a second click while saving is ignored
+    setSubmitting(true)
     setError(''); setNotice('')
     const payload = { ...form, pricePerHour: Number(form.pricePerHour) }
     try {
@@ -69,6 +72,7 @@ export default function MyCycles() {
       setForm(EMPTY); setEditingId(null)
       load()
     } catch (err) { setError(err.message) }
+    setSubmitting(false)
   }
 
   async function setStatus(c, status) {
@@ -155,7 +159,7 @@ export default function MyCycles() {
           <label>Description</label>
           <textarea value={form.description} onChange={set('description')} placeholder="Gears, lock included, ideal for campus commute..." />
           <div className="button-row">
-            <button type="submit">{editingId ? 'Save changes' : 'Create listing'}</button>
+            <button type="submit" disabled={submitting}>{submitting ? 'Saving...' : editingId ? 'Save changes' : 'Create listing'}</button>
             {editingId && <button type="button" className="secondary" onClick={() => { setEditingId(null); setForm(EMPTY) }}>Cancel edit</button>}
           </div>
         </form>
