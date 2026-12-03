@@ -35,6 +35,19 @@ public final class CycleHandlers {
 
         // available_from/to are kept as a summary of the availability days (see syncAvailabilitySummary).
         // An explicit hourly rate confirms pricing; a converted legacy daily rate stays unconfirmed.
+
+        // Double-click / retried submit guard: an identical listing created moments ago is the
+        // same submission, so return it instead of inserting a duplicate.
+        String dupeCutoff = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
+            .format(new java.util.Date(System.currentTimeMillis() - 120_000));
+        Map<String, Object> dupe = Db.queryOne(
+            "SELECT id FROM cycles WHERE owner_id = ? AND title = ? AND created_at >= ? ORDER BY id DESC LIMIT 1",
+            Auth.userId(user), title, dupeCutoff);
+        if (dupe != null) {
+            Api.sendJson(ex, 201, getCycle(((Number) dupe.get("id")).longValue()));
+            return;
+        }
+
         long id = Db.execute(
             "INSERT INTO cycles (owner_id, title, brand, model, cycle_type, condition_note, description," +
             " price_per_day, price_per_hour, pricing_confirmed, location, available_from, available_to, status, created_at)" +
