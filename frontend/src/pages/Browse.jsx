@@ -90,15 +90,20 @@ export default function Browse() {
       )}
 
       <div className="grid">
-        {!loading && sorted.map((c) => (
+        {!loading && sorted.map((c) => {
+          // With a day filter active, show that day's window (not the cycle's first day),
+          // so the card matches what was searched.
+          const days = c.availability || []
+          const shown = (filters.date && days.find((a) => a.day === filters.date)) || days[0]
+          return (
           <Link className="card cycle-card card-link" key={c.id} to={`/cycles/${c.id}`}>
             <div className="photo-wrap"><Photo url={c.photos.length > 0 ? c.photos[0].url : null} alt={c.title} /><span className="price-chip">{formatMoney(c.pricePerHour)}/hr</span></div>
             <h3 className="card-title">{c.title}</h3>
             <div className="muted">{c.brand} {c.model} {c.cycleType ? `- ${c.cycleType}` : ''}</div>
             <div className="muted">
               {c.location}
-              {c.availability && c.availability.length > 0
-                ? ` - next: ${c.availability[0].day} ${c.availability[0].pickupFrom}-${c.availability[0].returnBy}`
+              {shown
+                ? ` - ${filters.date && shown.day === filters.date ? '' : 'next: '}${shown.day} ${shown.pickupFrom}-${shown.returnBy}`
                 : ' - no upcoming days'}
             </div>
             <p>
@@ -108,7 +113,8 @@ export default function Browse() {
               )}
             </p>
           </Link>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
