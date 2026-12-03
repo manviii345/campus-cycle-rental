@@ -76,8 +76,8 @@ public final class MiscHandlers {
      * Also tells the caller their own entry and whether they may post (needs a completed booking).
      */
     public static void listTestimonials(HttpExchange ex) throws Exception {
-        Map<String, Object> user = Auth.requireUser(ex.getRequestHeaders().getFirst("Authorization"));
-        long me = Auth.userId(user);
+        Map<String, Object> user = Auth.optionalUser(ex.getRequestHeaders().getFirst("Authorization"));
+        long me = user == null ? -1 : Auth.userId(user); // logged-out visitors can read too
         List<Object> items = new ArrayList<>();
         Map<String, Object> mine = null;
         for (Map<String, Object> t : Db.query(
@@ -98,7 +98,7 @@ public final class MiscHandlers {
         Map<String, Object> out = new HashMap<>();
         out.put("items", items);
         out.put("mine", mine);
-        out.put("canPost", true); // any logged-in user can share feedback
+        out.put("canPost", user != null); // any logged-in user can share feedback
         Api.sendJson(ex, 200, out);
     }
 
